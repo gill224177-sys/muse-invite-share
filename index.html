@@ -267,115 +267,6 @@
     </section>
   </div>
 
-  <!-- ===== 設定與部署說明 ===== -->
-  <section class="guide" aria-label="設定與部署說明">
-    <h2>自己架一個：一頁搞定</h2>
-    <p>這一頁就是完整的單一 <code>index.html</code>：後端只用 Firebase Realtime Database 免費 Spark 方案，前端放 GitHub Pages 免費託管。不用伺服器、不用付費功能。照下面三步做，約 15 分鐘上線。</p>
-    <div class="guide-actions">
-      <button class="btn primary" type="button" id="downloadBtn">下載這一頁（index.html）</button>
-      <a class="btn" href="#firebase-guide" style="text-decoration:none">看 Firebase 設定</a>
-      <a class="btn" href="#pages-guide" style="text-decoration:none">看 GitHub Pages 部署</a>
-    </div>
-
-    <details id="firebase-guide" open>
-      <summary>第一步：Firebase 初始化（免費 Spark 方案）</summary>
-      <div class="detail-body">
-        <ol>
-          <li>到 <a href="https://console.firebase.google.com/" target="_blank" rel="noopener" style="color:var(--mint)">Firebase Console</a>，用 Google 帳號登入，按「建立專案」，取個名字（例如 <code>muse-invite-share</code>）。Google Analytics 可關閉，不需要。</li>
-          <li>專案建好後，左側選單點「Build → Realtime Database」→「建立資料庫」。地區選離台灣近的（例如 <code>asia-southeast1</code> 新加坡），一開始選「以鎖定模式啟動」即可，下一步我們會換上自己的規則。</li>
-          <li>回到專案總覽，點「&lt;/&gt;」圖示新增一個「網頁應用程式」，取個暱稱後註冊，畫面會給你一段 <code>firebaseConfig</code>。</li>
-          <li>把那段 config 貼進本頁原始碼最上方標示的位置：搜尋 <code>firebaseConfig</code>，把 <code>YOUR_API_KEY</code>、<code>YOUR_PROJECT</code> 等佔位字全部換成你自己的值。<strong>特別注意 <code>databaseURL</code></strong>：格式是 <code>https://你的專案-default-rtdb.asia-southeast1.firebasedatabase.app</code>，要跟 Realtime Database 頁面最上方顯示的網址一模一樣。</li>
-          <li>回到 Realtime Database →「規則」分頁，把下面第二步的規則整段貼上，按「發布」。</li>
-          <li>重新整理網頁，頂部狀態顯示「已連接 Firebase・即時同步中」就成功了。開兩個瀏覽器視窗測試：一邊送出，另一邊應該馬上出現。</li>
-        </ol>
-        <div class="warn">config 裡的 apiKey 不是密碼，放在前端是 Firebase 的正常用法；真正的安全防線是下面的資料庫規則。不要開啟 Blaze 付費方案，Spark 免費額度（同時連線 100、每月下載 10GB）對這種小站綽綽有餘。</div>
-        <p>資料結構長這樣，每筆邀請碼一個節點：</p>
-        <div class="codeblock">
-          <button class="btn small copy-code" type="button">複製</button>
-<pre>invites/
-  -NxAbc123.../          ← Firebase 自動產生的 ID
-    code:      "QB1HH5"  ← 邀請碼
-    nickname:  "小機老大" ← 暱稱（選填）
-    note:      "歡迎使用" ← 備註（選填）
-    usedCount: 3         ← 被使用次數
-    createdAt: 1797502378474  ← 提交時間（毫秒）
-    ownerId:   "裝置產生的隨機 ID"  ← 用來辨認提交者</pre>
-        </div>
-      </div>
-    </details>
-
-    <details>
-      <summary>第二步：Realtime Database 安全規則（直接複製貼上）</summary>
-      <div class="detail-body">
-        <p>公開讀寫（不用登入就能看和提交），但嚴格限制欄位格式與長度：邀請碼只能是 4–32 字元英數字、暱稱最多 20 字、備註最多 60 字、使用次數只能是 0–1000 的整數，多塞的欄位一律拒絕。</p>
-        <div class="codeblock">
-          <button class="btn small copy-code" type="button">複製規則</button>
-<pre>{
-  "rules": {
-    "invites": {
-      ".read": true,
-      "$id": {
-        ".write": true,
-        ".validate": "newData.hasChildren(['code', 'usedCount', 'createdAt', 'ownerId'])",
-        "code":      { ".validate": "newData.isString() &amp;&amp; newData.val().matches(/^[A-Za-z0-9_-]{4,32}$/)" },
-        "nickname":  { ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 20" },
-        "note":      { ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 60" },
-        "usedCount": { ".validate": "newData.isNumber() &amp;&amp; newData.val() &gt;= 0 &amp;&amp; newData.val() &lt;= 1000 &amp;&amp; newData.val() % 1 == 0" },
-        "createdAt": { ".validate": "newData.isNumber() &amp;&amp; newData.val() &lt;= now + 60000" },
-        "ownerId":   { ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 64" },
-        "$other":    { ".validate": false }
-      }
-    }
-  }
-}</pre>
-        </div>
-        <div class="warn">誠實提醒：公開寫入代表任何人都能新增、按 +1、甚至刪掉別人的項目（刪除只靠前端判斷是不是自己提交的，懂技術的人繞得過）。這是「免登入共享站」的取捨——方便優先。若之後想防濫用，下一步是加上 Firebase Authentication 匿名登入，再把規則改成只有本人能刪自己的。</div>
-      </div>
-    </details>
-
-    <details id="pages-guide">
-      <summary>第三步：部署到 GitHub Pages（免費）</summary>
-      <div class="detail-body">
-        <ol>
-          <li><strong>註冊 GitHub 帳號</strong>（已有就跳過）：到 <a href="https://github.com/signup" target="_blank" rel="noopener" style="color:var(--mint)">github.com/signup</a> 用 Email 註冊。帳號名會出現在你的網址裡，取個好記的。</li>
-          <li><strong>建立倉庫</strong>：右上角「＋」→「New repository」。名稱建議 <code>muse-invite-share</code>（小寫英文加連字號），選 <strong>Public</strong>，勾選「Add a README file」方便下一步操作，按「Create repository」。</li>
-          <li><strong>上傳 index.html</strong>（二選一）：
-            <ul>
-              <li><em>網頁拖拉</em>：先按上方「下載這一頁」拿到 <code>index.html</code>，用文字編輯器打開把 Firebase config 換成你的，存檔。回到倉庫頁面點「Add file → Upload files」，把檔案拖進去，按「Commit changes」。</li>
-              <li><em>git 指令</em>：在放 <code>index.html</code> 的資料夾執行下面這段（把帳號與倉庫名換成你的）。</li>
-            </ul>
-            <div class="codeblock">
-              <button class="btn small copy-code" type="button">複製指令</button>
-<pre>git init
-git add index.html
-git commit -m "Muse 邀請碼共享站上線"
-git branch -M main
-git remote add origin https://github.com/你的帳號/muse-invite-share.git
-git push -u origin main</pre>
-            </div>
-          </li>
-          <li><strong>開啟 Pages</strong>：倉庫頁面「Settings → Pages」，Source 選「Deploy from a branch」，Branch 選 <code>main</code>、資料夾選 <code>/ (root)</code>，按「Save」。</li>
-          <li><strong>取得網址</strong>：等 1–2 分鐘，Pages 設定頁上方會出現公開網址，格式是 <code>https://你的帳號.github.io/muse-invite-share/</code>。打開確認邀請碼列表能載入、送出測試一筆成功，就可以分享出去了。</li>
-          <li><strong>之後更新檔案</strong>：網頁介面點開 <code>index.html</code> → 鉛筆圖示編輯 →「Commit changes」；或本機改完 <code>git add . &amp;&amp; git commit -m "更新" &amp;&amp; git push</code>。推送後約 1 分鐘自動重新部署，不用再動設定。</li>
-        </ol>
-        <div class="warn">兩個鐵則：檔名必須是 <code>index.html</code>（全小寫），放在倉庫根目錄；免費方案倉庫必須是 <strong>Public</strong>，Private 倉庫的 Pages 需要付費方案。</div>
-
-        <h3 style="margin:20px 0 6px">常見問題</h3>
-        <table>
-          <thead><tr><th>問題</th><th>原因與解法</th></tr></thead>
-          <tbody>
-            <tr><td>打開是 404</td><td>多半是還沒部署完（等 2 分鐘再刷）、檔名不是 <code>index.html</code>、檔案不在根目錄，或 Pages 的 Branch 選錯。回 Settings → Pages 確認來源是 <code>main</code> + <code>/ (root)</code>。</td></tr>
-            <tr><td>HTTPS 安全嗎</td><td>GitHub Pages 自動提供 HTTPS 憑證，網址天生就是 <code>https://</code> 開頭，不用自己申請。Firebase 連線也是加密的。</td></tr>
-            <tr><td>倉庫設 Private 會怎樣</td><td>免費帳號的 Pages 不能用 Private 倉庫，網站會直接下線。想用 Private 要升級 GitHub Pro。注意：Public 代表任何人看得到原始碼，包含 Firebase config——這是正常的，防線在資料庫規則。</td></tr>
-            <tr><td>列表一直空白</td><td>檢查 config 的 <code>databaseURL</code> 是否正確、規則是否已「發布」、瀏覽器主控台（F12）有沒有紅字錯誤。頂部狀態列也會告訴你連線狀況。</td></tr>
-            <tr><td>送出被拒絕</td><td>邀請碼格式不符（只能英數字、底線、連字號，4–32 字元）或暱稱／備註超過長度，規則會擋下。頁面表單有先檢查，通常照提示改就好。</td></tr>
-            <tr><td>改了檔案沒更新</td><td>部署需要約 1 分鐘；再沒變就強制重新整理（Ctrl／Cmd + Shift + R）清快取。</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </details>
-  </section>
-
   <footer>Muse 邀請碼共享站・用了別人的碼，記得回來按 +1</footer>
 </div>
 
@@ -723,22 +614,7 @@ git push -u origin main</pre>
     });
   });
 
-  /* ---------- 下載這一頁，方便上傳 GitHub Pages ---------- */
-  document.getElementById("downloadBtn").addEventListener("click", function(){
-    var clone = document.documentElement.cloneNode(true);
-    var list = clone.querySelector("#list"); if (list) list.innerHTML = "";
-    var t = clone.querySelector("#toast"); if (t){ t.textContent = ""; t.className = "toast"; }
-    var html = "<!doctype html>\n" + clone.outerHTML;
-    var blob = new Blob([html], { type: "text/html;charset=utf-8" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "index.html";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
-    toast("已下載 index.html，記得把 Firebase config 換成你的");
-  });
+  /* 教學區已拿掉：下載按鈕不在公開站上，教學留給老大看 README.md */
 
   /* ---------- 初始化 ---------- */
   if (CONFIGURED && window.firebase){
