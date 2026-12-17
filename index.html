@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Muse 邀請碼共享站：提交你的邀請碼，也能複製別人的邀請碼使用。">
+<link rel="icon" href="data:,">
+<title>Muse 邀請碼共享站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0e13; --bg2:#0e141c; --panel:#131b25; --panel2:#182231;
+    --line:#243142; --line2:#2e4056;
+    --text:#eef4f8; --muted:#93a5b8; --faint:#64788e;
+    --mint:#2ee6a8; --mint-dim:#123c30; --amber:#ffc24d; --amber-dim:#3d2f0e;
+    --red:#ff6b6b; --red-dim:#3d1616;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:
+      radial-gradient(720px 380px at 85% -80px, rgba(46,230,168,.10), transparent 60%),
+      radial-gradient(620px 340px at -10% 240px, rgba(255,194,77,.06), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:"Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button,input,textarea,summary{font:inherit}
+  button{cursor:pointer}
+  button,input,summary{min-height:40px}
+  :focus-visible{outline:2px solid var(--mint); outline-offset:2px}
+  .wrap{max-width:960px; margin:0 auto; padding:20px 16px 56px}
+
+  /* ---------- 頂部 ---------- */
+  .hero{padding:14px 2px 18px}
+  .hero h1{margin:0; font-size:clamp(28px,6vw,42px); font-weight:900; letter-spacing:.01em; line-height:1.2}
+  .hero h1 .accent{color:var(--mint)}
+  .hero p{margin:8px 0 0; color:var(--muted); font-size:15px; max-width:36em}
+  .status{
+    display:inline-flex; align-items:center; gap:8px; margin-top:14px;
+    padding:6px 12px; border:1px solid var(--line); border-radius:999px;
+    background:var(--panel); font-size:13px; color:var(--muted);
+  }
+  .dot{width:9px; height:9px; border-radius:50%; background:var(--amber); flex:none}
+  .dot.live{background:var(--mint); box-shadow:0 0 0 4px rgba(46,230,168,.15)}
+  .dot.err{background:var(--red)}
+
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:16px 0 14px}
+  .stat{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px}
+  .stat .num{font-family:"JetBrains Mono",monospace; font-size:30px; font-weight:800; line-height:1.1}
+  .stat .label{color:var(--muted); font-size:13px; margin-top:2px}
+  .stat.mint .num{color:var(--mint)}
+  .stat.amber .num{color:var(--amber)}
+
+  /* ---------- 置頂碼 ---------- */
+  .pinned{
+    display:flex; flex-wrap:wrap; align-items:center; gap:12px;
+    background:linear-gradient(120deg, #1d1a0d, var(--panel) 55%);
+    border:1px solid #57451a; border-radius:var(--radius); padding:16px;
+    margin-bottom:18px;
+  }
+  .pinned .tag{
+    font-size:12px; font-weight:700; color:#0a0e13; background:var(--amber);
+    border-radius:6px; padding:2px 8px; letter-spacing:.06em;
+  }
+  .pinned .who{color:var(--muted); font-size:14px}
+  .pinned .code{font-family:"JetBrains Mono",monospace; font-size:clamp(26px,7vw,36px); font-weight:800; letter-spacing:.14em; color:var(--amber)}
+  .pinned .spacer{flex:1}
+
+  /* ---------- 版面 ---------- */
+  .layout{display:grid; gap:18px}
+  @media (min-width:860px){
+    .layout{grid-template-columns:340px 1fr; align-items:start}
+    .form-card{position:sticky; top:16px}
+  }
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px}
+  .card h2{margin:0 0 4px; font-size:19px; font-weight:800}
+  .card .sub{margin:0 0 14px; color:var(--muted); font-size:13.5px}
+
+  label{display:block; font-size:13.5px; font-weight:700; margin:14px 0 6px}
+  label .opt{color:var(--faint); font-weight:400}
+  label:first-of-type{margin-top:0}
+  input[type="text"], textarea{
+    width:100%; background:var(--bg2); color:var(--text);
+    border:1px solid var(--line2); border-radius:10px; padding:11px 12px; font-size:16px;
+  }
+  textarea{resize:vertical; min-height:64px}
+  input::placeholder, textarea::placeholder{color:var(--faint)}
+  input:focus, textarea:focus{border-color:var(--mint); outline:none}
+  #codeInput{font-family:"JetBrains Mono",monospace; letter-spacing:.1em; text-transform:uppercase; font-weight:700}
+  .count{float:right; color:var(--faint); font-size:12px; font-weight:400}
+  .form-error{display:none; margin-top:12px; padding:10px 12px; border-radius:10px; background:var(--red-dim); color:#ffb3b3; font-size:14px}
+  .form-error.show{display:block}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    border:1px solid var(--line2); background:var(--panel2); color:var(--text);
+    border-radius:10px; padding:9px 16px; font-weight:700; font-size:14.5px;
+    transition:background .15s, border-color .15s, transform .05s;
+  }
+  .btn:hover{border-color:var(--mint)}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .btn.primary{background:var(--mint); border-color:var(--mint); color:#04241a}
+  .btn.primary:hover{background:#54f0bc}
+  .btn.amber{background:var(--amber); border-color:var(--amber); color:#2a1e02}
+  .btn.danger{color:var(--red)}
+  .btn.danger.confirm{background:var(--red); border-color:var(--red); color:#2a0505}
+  .btn.block{width:100%; margin-top:18px; padding:13px; font-size:16px}
+  .btn.small{padding:7px 13px; font-size:13.5px; min-height:38px}
+
+  /* ---------- 列表 ---------- */
+  .list-head{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px}
+  .list-head h2{margin:0; font-size:19px; font-weight:800}
+  .list-head .hint{color:var(--faint); font-size:12.5px}
+  .search{margin-left:auto; flex:1 1 180px; max-width:280px}
+  .search input{padding:9px 12px; font-size:15px}
+
+  .invite{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px; margin-bottom:12px; position:relative;
+  }
+  .invite.exhausted{opacity:.55}
+  .invite .top{display:flex; flex-wrap:wrap; align-items:center; gap:10px}
+  .invite .code{font-family:"JetBrains Mono",monospace; font-size:clamp(22px,6vw,30px); font-weight:800; letter-spacing:.12em}
+  .badge{font-size:12px; font-weight:700; border-radius:999px; padding:2px 10px}
+  .badge.ok{background:var(--mint-dim); color:var(--mint)}
+  .badge.full{background:var(--red-dim); color:var(--red)}
+  .badge.mine{background:#1b2c4a; color:#8db8ff}
+  .invite .meta{color:var(--muted); font-size:13.5px; margin-top:6px; overflow-wrap:anywhere}
+  .invite .meta .nick{color:var(--text); font-weight:700}
+  .invite .note{color:var(--muted); font-size:14px; margin-top:4px; overflow-wrap:anywhere}
+  .bar{height:6px; border-radius:3px; background:var(--bg2); margin-top:12px; overflow:hidden}
+  .bar i{display:block; height:100%; background:var(--mint); border-radius:3px; transition:width .3s}
+  .bar i.hot{background:var(--amber)}
+  .bar i.full{background:var(--red)}
+  .invite .foot{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px}
+  .invite .used{color:var(--muted); font-size:13.5px; margin-right:auto}
+  .invite .used b{color:var(--text); font-family:"JetBrains Mono",monospace}
+  .empty{
+    border:1.5px dashed var(--line2); border-radius:var(--radius);
+    padding:36px 20px; text-align:center; color:var(--muted);
+  }
+  .empty .big{font-size:17px; font-weight:700; color:var(--text); margin-bottom:6px}
+
+  /* ---------- 說明區 ---------- */
+  .guide{margin-top:34px}
+  .guide > h2{font-size:22px; font-weight:900; margin:0 0 6px}
+  .guide > p{color:var(--muted); margin:0 0 16px; font-size:14.5px}
+  details{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    margin-bottom:12px; overflow:hidden;
+  }
+  summary{
+    padding:16px 18px; font-weight:800; font-size:16px; cursor:pointer; list-style:none;
+    display:flex; align-items:center; gap:10px;
+  }
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"＋"; margin-left:auto; color:var(--mint); font-weight:800}
+  details[open] summary::after{content:"－"}
+  .detail-body{padding:2px 18px 20px; color:#c9d6e2; font-size:14.5px}
+  .detail-body ol, .detail-body ul{padding-left:1.35em; margin:8px 0}
+  .detail-body li{margin:7px 0}
+  .detail-body code{
+    font-family:"JetBrains Mono",monospace; font-size:.88em;
+    background:var(--bg2); border:1px solid var(--line); border-radius:6px; padding:1px 6px;
+    overflow-wrap:anywhere;
+  }
+  .codeblock{position:relative; margin:12px 0}
+  .codeblock pre{
+    margin:0; background:#070b10; border:1px solid var(--line); border-radius:12px;
+    padding:16px; white-space:pre-wrap; overflow-wrap:anywhere; font-family:"JetBrains Mono",monospace;
+    font-size:12.5px; line-height:1.6; color:#b8e6d2;
+  }
+  .codeblock .copy-code{position:absolute; top:8px; right:8px}
+  .warn{
+    background:var(--amber-dim); border:1px solid #57451a; color:#ffe1a1;
+    border-radius:12px; padding:12px 14px; font-size:14px; margin:12px 0;
+  }
+  table{width:100%; border-collapse:collapse; font-size:14px; margin:10px 0}
+  th,td{border:1px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top}
+  th{background:var(--panel2); font-weight:800}
+  td:first-child{font-weight:700; white-space:nowrap}
+  @media (max-width:560px){ td:first-child{white-space:normal} }
+  .guide-actions{display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 4px}
+
+  footer{margin-top:36px; color:var(--faint); font-size:13px; text-align:center}
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:calc(22px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%, 16px); opacity:0; pointer-events:none;
+    background:#e8fff5; color:#04241a; font-weight:700; font-size:15px;
+    padding:12px 22px; border-radius:999px; box-shadow:0 10px 32px rgba(0,0,0,.5);
+    transition:opacity .2s, transform .2s; z-index:50; max-width:92vw; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important; scroll-behavior:auto !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== 頂部 ===== -->
+  <header class="hero">
+    <h1>Muse <span class="accent">邀請碼</span>共享站</h1>
+    <p>把你的邀請碼放上來讓需要的人用，也可以複製下面的碼去註冊。用了別人的碼，記得回來按「+1 已使用」，讓大家知道還剩多少。</p>
+    <span class="status"><span class="dot" id="statusDot"></span><span id="statusText">連線中…</span></span>
+  </header>
+
+  <!-- ===== 統計 ===== -->
+  <section class="stats" aria-label="統計">
+    <div class="stat"><div class="num" id="statTotal">0</div><div class="label">總筆數</div></div>
+    <div class="stat mint"><div class="num" id="statAvailable">0</div><div class="label">剩餘可用（未滿 30 次）</div></div>
+    <div class="stat amber"><div class="num" id="statUsed">0</div><div class="label">累計被使用次數</div></div>
+  </section>
+
+  <!-- ===== 站長置頂碼 ===== -->
+  <section class="pinned" aria-label="站長置頂邀請碼">
+    <div>
+      <span class="tag">站長置頂</span>
+      <span class="who">小機老大的邀請碼，先用這組</span>
+      <div class="code">QB1HH5</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn amber" type="button" data-copy="QB1HH5">複製邀請碼</button>
+  </section>
+
+  <div class="layout">
+    <!-- ===== 提交表單 ===== -->
+    <section class="card form-card" aria-label="提交邀請碼">
+      <h2>放上我的邀請碼</h2>
+      <p class="sub">送出後馬上出現在列表，所有人即時看得到。</p>
+      <form id="submitForm" novalidate>
+        <label for="codeInput">邀請碼 <span class="count" id="codeCount">0 / 32</span></label>
+        <input type="text" id="codeInput" maxlength="32" placeholder="例如 QB1HH5" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+
+        <label for="nickInput">暱稱 <span class="opt">（選填）</span> <span class="count" id="nickCount">0 / 20</span></label>
+        <input type="text" id="nickInput" maxlength="20" placeholder="讓大家知道是誰分享的" autocomplete="nickname">
+
+        <label for="noteInput">備註 <span class="opt">（選填）</span> <span class="count" id="noteCount">0 / 60</span></label>
+        <textarea id="noteInput" maxlength="60" placeholder="例如：剛申請的，還有很多次可用"></textarea>
+
+        <div class="form-error" id="formError" role="alert"></div>
+        <button class="btn primary block" type="submit" id="submitBtn">送出邀請碼</button>
+      </form>
+    </section>
+
+    <!-- ===== 列表 ===== -->
+    <section aria-label="邀請碼列表">
+      <div class="list-head">
+        <h2>大家的邀請碼</h2>
+        <span class="hint">使用次數少的排前面</span>
+        <div class="search">
+          <input type="text" id="searchInput" placeholder="搜尋邀請碼或暱稱…" aria-label="搜尋邀請碼或暱稱">
+        </div>
+      </div>
+      <div id="list"></div>
+    </section>
+  </div>
+
+  <!-- ===== 設定與部署說明 ===== -->
+  <section class="guide" aria-label="設定與部署說明">
+    <h2>自己架一個：一頁搞定</h2>
+    <p>這一頁就是完整的單一 <code>index.html</code>：後端只用 Firebase Realtime Database 免費 Spark 方案，前端放 GitHub Pages 免費託管。不用伺服器、不用付費功能。照下面三步做，約 15 分鐘上線。</p>
+    <div class="guide-actions">
+      <button class="btn primary" type="button" id="downloadBtn">下載這一頁（index.html）</button>
+      <a class="btn" href="#firebase-guide" style="text-decoration:none">看 Firebase 設定</a>
+      <a class="btn" href="#pages-guide" style="text-decoration:none">看 GitHub Pages 部署</a>
+    </div>
+
+    <details id="firebase-guide" open>
+      <summary>第一步：Firebase 初始化（免費 Spark 方案）</summary>
+      <div class="detail-body">
+        <ol>
+          <li>到 <a href="https://console.firebase.google.com/" target="_blank" rel="noopener" style="color:var(--mint)">Firebase Console</a>，用 Google 帳號登入，按「建立專案」，取個名字（例如 <code>muse-invite-share</code>）。Google Analytics 可關閉，不需要。</li>
+          <li>專案建好後，左側選單點「Build → Realtime Database」→「建立資料庫」。地區選離台灣近的（例如 <code>asia-southeast1</code> 新加坡），一開始選「以鎖定模式啟動」即可，下一步我們會換上自己的規則。</li>
+          <li>回到專案總覽，點「&lt;/&gt;」圖示新增一個「網頁應用程式」，取個暱稱後註冊，畫面會給你一段 <code>firebaseConfig</code>。</li>
+          <li>把那段 config 貼進本頁原始碼最上方標示的位置：搜尋 <code>firebaseConfig</code>，把 <code>YOUR_API_KEY</code>、<code>YOUR_PROJECT</code> 等佔位字全部換成你自己的值。<strong>特別注意 <code>databaseURL</code></strong>：格式是 <code>https://你的專案-default-rtdb.asia-southeast1.firebasedatabase.app</code>，要跟 Realtime Database 頁面最上方顯示的網址一模一樣。</li>
+          <li>回到 Realtime Database →「規則」分頁，把下面第二步的規則整段貼上，按「發布」。</li>
+          <li>重新整理網頁，頂部狀態顯示「已連接 Firebase・即時同步中」就成功了。開兩個瀏覽器視窗測試：一邊送出，另一邊應該馬上出現。</li>
+        </ol>
+        <div class="warn">config 裡的 apiKey 不是密碼，放在前端是 Firebase 的正常用法；真正的安全防線是下面的資料庫規則。不要開啟 Blaze 付費方案，Spark 免費額度（同時連線 100、每月下載 10GB）對這種小站綽綽有餘。</div>
+        <p>資料結構長這樣，每筆邀請碼一個節點：</p>
+        <div class="codeblock">
+          <button class="btn small copy-code" type="button">複製</button>
+<pre>invites/
+  -NxAbc123.../          ← Firebase 自動產生的 ID
+    code:      "QB1HH5"  ← 邀請碼
+    nickname:  "小機老大" ← 暱稱（選填）
+    note:      "歡迎使用" ← 備註（選填）
+    usedCount: 3         ← 被使用次數
+    createdAt: 1797502378474  ← 提交時間（毫秒）
+    ownerId:   "裝置產生的隨機 ID"  ← 用來辨認提交者</pre>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>第二步：Realtime Database 安全規則（直接複製貼上）</summary>
+      <div class="detail-body">
+        <p>公開讀寫（不用登入就能看和提交），但嚴格限制欄位格式與長度：邀請碼只能是 4–32 字元英數字、暱稱最多 20 字、備註最多 60 字、使用次數只能是 0–1000 的整數，多塞的欄位一律拒絕。</p>
+        <div class="codeblock">
+          <button class="btn small copy-code" type="button">複製規則</button>
+<pre>{
+  "rules": {
+    "invites": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['code', 'usedCount', 'createdAt', 'ownerId'])",
+        "code":      { ".validate": "newData.isString() &amp;&amp; newData.val().matches(/^[A-Za-z0-9_-]{4,32}$/)" },
+        "nickname":  { ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 20" },
+        "note":      { ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 60" },
+        "usedCount": { ".validate": "newData.isNumber() &amp;&amp; newData.val() &gt;= 0 &amp;&amp; newData.val() &lt;= 1000 &amp;&amp; newData.val() % 1 == 0" },
+        "createdAt": { ".validate": "newData.isNumber() &amp;&amp; newData.val() &lt;= now + 60000" },
+        "ownerId":   { ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 64" },
+        "$other":    { ".validate": false }
+      }
+    }
+  }
+}</pre>
+        </div>
+        <div class="warn">誠實提醒：公開寫入代表任何人都能新增、按 +1、甚至刪掉別人的項目（刪除只靠前端判斷是不是自己提交的，懂技術的人繞得過）。這是「免登入共享站」的取捨——方便優先。若之後想防濫用，下一步是加上 Firebase Authentication 匿名登入，再把規則改成只有本人能刪自己的。</div>
+      </div>
+    </details>
+
+    <details id="pages-guide">
+      <summary>第三步：部署到 GitHub Pages（免費）</summary>
+      <div class="detail-body">
+        <ol>
+          <li><strong>註冊 GitHub 帳號</strong>（已有就跳過）：到 <a href="https://github.com/signup" target="_blank" rel="noopener" style="color:var(--mint)">github.com/signup</a> 用 Email 註冊。帳號名會出現在你的網址裡，取個好記的。</li>
+          <li><strong>建立倉庫</strong>：右上角「＋」→「New repository」。名稱建議 <code>muse-invite-share</code>（小寫英文加連字號），選 <strong>Public</strong>，勾選「Add a README file」方便下一步操作，按「Create repository」。</li>
+          <li><strong>上傳 index.html</strong>（二選一）：
+            <ul>
+              <li><em>網頁拖拉</em>：先按上方「下載這一頁」拿到 <code>index.html</code>，用文字編輯器打開把 Firebase config 換成你的，存檔。回到倉庫頁面點「Add file → Upload files」，把檔案拖進去，按「Commit changes」。</li>
+              <li><em>git 指令</em>：在放 <code>index.html</code> 的資料夾執行下面這段（把帳號與倉庫名換成你的）。</li>
+            </ul>
+            <div class="codeblock">
+              <button class="btn small copy-code" type="button">複製指令</button>
+<pre>git init
+git add index.html
+git commit -m "Muse 邀請碼共享站上線"
+git branch -M main
+git remote add origin https://github.com/你的帳號/muse-invite-share.git
+git push -u origin main</pre>
+            </div>
+          </li>
+          <li><strong>開啟 Pages</strong>：倉庫頁面「Settings → Pages」，Source 選「Deploy from a branch」，Branch 選 <code>main</code>、資料夾選 <code>/ (root)</code>，按「Save」。</li>
+          <li><strong>取得網址</strong>：等 1–2 分鐘，Pages 設定頁上方會出現公開網址，格式是 <code>https://你的帳號.github.io/muse-invite-share/</code>。打開確認邀請碼列表能載入、送出測試一筆成功，就可以分享出去了。</li>
+          <li><strong>之後更新檔案</strong>：網頁介面點開 <code>index.html</code> → 鉛筆圖示編輯 →「Commit changes」；或本機改完 <code>git add . &amp;&amp; git commit -m "更新" &amp;&amp; git push</code>。推送後約 1 分鐘自動重新部署，不用再動設定。</li>
+        </ol>
+        <div class="warn">兩個鐵則：檔名必須是 <code>index.html</code>（全小寫），放在倉庫根目錄；免費方案倉庫必須是 <strong>Public</strong>，Private 倉庫的 Pages 需要付費方案。</div>
+
+        <h3 style="margin:20px 0 6px">常見問題</h3>
+        <table>
+          <thead><tr><th>問題</th><th>原因與解法</th></tr></thead>
+          <tbody>
+            <tr><td>打開是 404</td><td>多半是還沒部署完（等 2 分鐘再刷）、檔名不是 <code>index.html</code>、檔案不在根目錄，或 Pages 的 Branch 選錯。回 Settings → Pages 確認來源是 <code>main</code> + <code>/ (root)</code>。</td></tr>
+            <tr><td>HTTPS 安全嗎</td><td>GitHub Pages 自動提供 HTTPS 憑證，網址天生就是 <code>https://</code> 開頭，不用自己申請。Firebase 連線也是加密的。</td></tr>
+            <tr><td>倉庫設 Private 會怎樣</td><td>免費帳號的 Pages 不能用 Private 倉庫，網站會直接下線。想用 Private 要升級 GitHub Pro。注意：Public 代表任何人看得到原始碼，包含 Firebase config——這是正常的，防線在資料庫規則。</td></tr>
+            <tr><td>列表一直空白</td><td>檢查 config 的 <code>databaseURL</code> 是否正確、規則是否已「發布」、瀏覽器主控台（F12）有沒有紅字錯誤。頂部狀態列也會告訴你連線狀況。</td></tr>
+            <tr><td>送出被拒絕</td><td>邀請碼格式不符（只能英數字、底線、連字號，4–32 字元）或暱稱／備註超過長度，規則會擋下。頁面表單有先檢查，通常照提示改就好。</td></tr>
+            <tr><td>改了檔案沒更新</td><td>部署需要約 1 分鐘；再沒變就強制重新整理（Ctrl／Cmd + Shift + R）清快取。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <footer>Muse 邀請碼共享站・用了別人的碼，記得回來按 +1</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Firebase SDK（compat 版，經典 script 載入方式，免費 Spark 方案即可） -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     ★★★ 在這裡貼上你的 Firebase config ★★★
+     到 Firebase Console → 專案設定 → 你的應用程式 取得，
+     把下面六個 YOUR_... 換成你自己的值。
+     databaseURL 要跟 Realtime Database 頁面顯示的一模一樣。
+     ============================================================ */
+  var firebaseConfig = {
+    apiKey:            "AIzaSyCo9dw018V7GaD8CTq0SMDvZquGQkO2iso",
+    authDomain:        "muse-invite-share.firebaseapp.com",
+    databaseURL:       "https://muse-invite-share-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId:         "muse-invite-share",
+    storageBucket:     "muse-invite-share.firebasestorage.app",
+    messagingSenderId: "74552193896",
+    appId:             "1:74552193896:web:3b842ec54e135ad5c99cdd"
+  };
+  var CONFIGURED = firebaseConfig.apiKey.indexOf("YOUR_") !== 0;
+
+  var MAX_USES = 30;               // 每組邀請碼可用次數上限（估算）
+  var CODE_RE = /^[A-Za-z0-9_-]{4,32}$/;
+
+  /* ---------- 本機身分：記住這台裝置提交過哪些項目 ---------- */
+  function lsGet(key, fallback){
+    try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch(e){ return fallback; }
+  }
+  function lsSet(key, val){
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){}
+  }
+  var ownerId = lsGet("muse_invite_owner_id", null);
+  if (!ownerId){
+    ownerId = "u_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    lsSet("muse_invite_owner_id", ownerId);
+  }
+  var myIds   = lsGet("muse_invite_my_ids", []);    // 我提交的項目 ID
+  var usedIds = lsGet("muse_invite_used_ids", []);  // 我已按過 +1 的項目 ID
+
+  /* ---------- 狀態 ---------- */
+  var invites = {};        // id -> {code, nickname, note, usedCount, createdAt, ownerId}
+  var db = null;           // Firebase Database 實例（未設定 config 時為 null，走本機預覽模式）
+
+  var listEl    = document.getElementById("list");
+  var toastEl   = document.getElementById("toast");
+  var statusDot = document.getElementById("statusDot");
+  var statusTxt = document.getElementById("statusText");
+  var form      = document.getElementById("submitForm");
+  var codeInput = document.getElementById("codeInput");
+  var nickInput = document.getElementById("nickInput");
+  var noteInput = document.getElementById("noteInput");
+  var formError = document.getElementById("formError");
+  var submitBtn = document.getElementById("submitBtn");
+  var searchInput = document.getElementById("searchInput");
+
+  var toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2400);
+  }
+  function setStatus(kind, msg){
+    statusDot.className = "dot" + (kind === "live" ? " live" : kind === "err" ? " err" : "");
+    statusTxt.textContent = msg;
+  }
+
+  /* ---------- 複製到剪貼簿（Clipboard API + 舊瀏覽器 fallback） ---------- */
+  function copyText(text, okMsg){
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); toast(okMsg || "已複製：" + text); }
+      catch(e){ toast("複製失敗，請手動複製：" + text); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(
+        function(){ toast(okMsg || "已複製：" + text); },
+        fallback
+      );
+    } else { fallback(); }
+  }
+
+  /* ---------- 時間顯示 ---------- */
+  function timeText(ts){
+    var d = new Date(ts), now = Date.now(), diff = now - ts;
+    var pad = function(n){ return (n < 10 ? "0" : "") + n; };
+    var dateStr = d.getFullYear() + "/" + pad(d.getMonth()+1) + "/" + pad(d.getDate()) +
+                  " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    if (diff < 60*1000) return "剛剛・" + dateStr;
+    if (diff < 3600*1000) return Math.floor(diff/60000) + " 分鐘前・" + dateStr;
+    if (diff < 86400*1000) return Math.floor(diff/3600000) + " 小時前・" + dateStr;
+    return Math.floor(diff/86400000) + " 天前・" + dateStr;
+  }
+
+  /* ---------- 排序：使用次數少優先（升冪），相同則最新在上 ---------- */
+  function sortedList(){
+    return Object.keys(invites).map(function(id){
+      var v = invites[id]; v._id = id; return v;
+    }).sort(function(a, b){
+      if ((a.usedCount||0) !== (b.usedCount||0)) return (a.usedCount||0) - (b.usedCount||0);
+      return (b.createdAt||0) - (a.createdAt||0);
+    });
+  }
+
+  /* ---------- 畫面渲染（全部用 textContent，防 XSS） ---------- */
+  function el(tag, cls, text){
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function render(){
+    var all = sortedList();
+
+    // 統計
+    var available = 0, usedTotal = 0;
+    all.forEach(function(v){
+      if ((v.usedCount||0) < MAX_USES) available++;
+      usedTotal += (v.usedCount||0);
+    });
+    document.getElementById("statTotal").textContent = all.length;
+    document.getElementById("statAvailable").textContent = available;
+    document.getElementById("statUsed").textContent = usedTotal;
+
+    // 搜尋過濾
+    var q = searchInput.value.trim().toLowerCase();
+    var shown = q ? all.filter(function(v){
+      return (v.code||"").toLowerCase().indexOf(q) >= 0 ||
+             (v.nickname||"").toLowerCase().indexOf(q) >= 0 ||
+             (v.note||"").toLowerCase().indexOf(q) >= 0;
+    }) : all;
+
+    listEl.innerHTML = "";
+    if (!shown.length){
+      var empty = el("div", "empty");
+      empty.appendChild(el("div", "big", q ? "找不到符合的邀請碼" : "還沒有人放邀請碼"));
+      empty.appendChild(el("div", null, q ? "換個關鍵字試試，或清除搜尋看全部。" : "你是第一個——把你的邀請碼放上來吧。"));
+      listEl.appendChild(empty);
+      return;
+    }
+
+    shown.forEach(function(v){
+      var used = v.usedCount || 0;
+      var full = used >= MAX_USES;
+      var mine = v.ownerId === ownerId || myIds.indexOf(v._id) >= 0;
+      var card = el("article", "invite" + (full ? " exhausted" : ""));
+
+      var top = el("div", "top");
+      top.appendChild(el("span", "code", v.code));
+      top.appendChild(el("span", "badge " + (full ? "full" : "ok"),
+        full ? "已用完" : "還可使用（剩約 " + (MAX_USES - used) + " 次）"));
+      if (mine) top.appendChild(el("span", "badge mine", "我提交的"));
+      card.appendChild(top);
+
+      var meta = el("div", "meta");
+      if (v.nickname){
+        meta.appendChild(el("span", "nick", v.nickname));
+        meta.appendChild(document.createTextNode("・"));
+      }
+      meta.appendChild(document.createTextNode(timeText(v.createdAt || Date.now())));
+      card.appendChild(meta);
+
+      if (v.note) card.appendChild(el("div", "note", v.note));
+
+      var bar = el("div", "bar");
+      var fill = el("i", full ? "full" : used >= MAX_USES * 0.7 ? "hot" : "");
+      fill.style.width = Math.min(100, used / MAX_USES * 100) + "%";
+      bar.appendChild(fill);
+      card.appendChild(bar);
+
+      var foot = el("div", "foot");
+      var usedEl = el("span", "used");
+      usedEl.appendChild(document.createTextNode("已被使用 "));
+      usedEl.appendChild(el("b", null, String(used)));
+      usedEl.appendChild(document.createTextNode(" / " + MAX_USES + " 次"));
+      foot.appendChild(usedEl);
+
+      var copyBtn = el("button", "btn small primary", "複製");
+      copyBtn.type = "button";
+      copyBtn.addEventListener("click", function(){ copyText(v.code); });
+      foot.appendChild(copyBtn);
+
+      var plusBtn = el("button", "btn small", usedIds.indexOf(v._id) >= 0 ? "已標記 +1" : "+1 已使用");
+      plusBtn.type = "button";
+      plusBtn.disabled = full || usedIds.indexOf(v._id) >= 0;
+      plusBtn.title = "用了這組碼之後按這裡，幫大家更新剩餘次數";
+      plusBtn.addEventListener("click", function(){ markUsed(v._id); });
+      foot.appendChild(plusBtn);
+
+      if (mine){
+        var delBtn = el("button", "btn small danger", "刪除");
+        delBtn.type = "button";
+        delBtn.addEventListener("click", function(){
+          if (delBtn.dataset.confirm === "1"){
+            removeInvite(v._id);
+          } else {
+            delBtn.dataset.confirm = "1";
+            delBtn.textContent = "確認刪除？";
+            delBtn.classList.add("confirm");
+            setTimeout(function(){
+              delBtn.dataset.confirm = "";
+              delBtn.textContent = "刪除";
+              delBtn.classList.remove("confirm");
+            }, 3000);
+          }
+        });
+        foot.appendChild(delBtn);
+      }
+
+      card.appendChild(foot);
+      listEl.appendChild(card);
+    });
+  }
+
+  /* ---------- 資料操作：有 Firebase 走即時同步，否則本機預覽 ---------- */
+  function addInvite(data){
+    if (db){
+      return db.ref("invites").push(data).then(function(ref){
+        myIds.push(ref.key); lsSet("muse_invite_my_ids", myIds);
+      });
+    }
+    // 本機預覽模式：只存在這次開啟期間，重新整理就消失
+    var id = "local_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    invites[id] = data;
+    myIds.push(id); lsSet("muse_invite_my_ids", myIds);
+    render();
+    return Promise.resolve();
+  }
+
+  function markUsed(id){
+    if (usedIds.indexOf(id) >= 0){ toast("你已經標記過這組了"); return; }
+    usedIds.push(id); lsSet("muse_invite_used_ids", usedIds);
+    if (db){
+      // transaction 確保多人同時按 +1 不會互相覆蓋
+      db.ref("invites/" + id + "/usedCount").transaction(function(cur){
+        return (cur || 0) + 1;
+      }).then(function(){ toast("謝謝回報，已 +1"); })
+        .catch(function(){ toast("標記失敗，請檢查網路後再試"); });
+    } else {
+      if (invites[id]) invites[id].usedCount = (invites[id].usedCount || 0) + 1;
+      render();
+      toast("謝謝回報，已 +1");
+    }
+  }
+
+  function removeInvite(id){
+    function done(){
+      myIds = myIds.filter(function(x){ return x !== id; });
+      lsSet("muse_invite_my_ids", myIds);
+      toast("已刪除你的邀請碼");
+    }
+    if (db){
+      db.ref("invites/" + id).remove().then(done)
+        .catch(function(){ toast("刪除失敗，請檢查網路後再試"); });
+    } else {
+      delete invites[id];
+      render();
+      done();
+    }
+  }
+
+  /* ---------- 表單 ---------- */
+  function bindCount(input, countId){
+    var c = document.getElementById(countId);
+    input.addEventListener("input", function(){
+      c.textContent = input.value.length + " / " + input.maxLength;
+    });
+  }
+  bindCount(codeInput, "codeCount");
+  bindCount(nickInput, "nickCount");
+  bindCount(noteInput, "noteCount");
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    formError.classList.remove("show");
+
+    var code = codeInput.value.trim().toUpperCase();
+    var nickname = nickInput.value.trim();
+    var note = noteInput.value.trim();
+
+    function fail(msg){
+      formError.textContent = msg;
+      formError.classList.add("show");
+    }
+    if (!code) return fail("請先輸入邀請碼。");
+    if (!CODE_RE.test(code)) return fail("邀請碼格式不對：只能用英文字母、數字、底線或連字號，長度 4–32 字元。");
+    if (nickname.length > 20) return fail("暱稱最多 20 字。");
+    if (note.length > 60) return fail("備註最多 60 字。");
+
+    // 重複檢查：同一組碼不用放兩次
+    var dup = Object.keys(invites).some(function(id){
+      return (invites[id].code || "").toUpperCase() === code;
+    });
+    if (dup) return fail("這組邀請碼已經在列表裡了，不用重複放。");
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "送出中…";
+    addInvite({
+      code: code,
+      nickname: nickname,
+      note: note,
+      usedCount: 0,
+      createdAt: Date.now(),
+      ownerId: ownerId
+    }).then(function(){
+      form.reset();
+      ["codeCount","nickCount","noteCount"].forEach(function(id){
+        var c = document.getElementById(id);
+        c.textContent = "0 / " + c.textContent.split("/")[1].trim();
+      });
+      toast(db ? "送出成功，已出現在列表" : "送出成功（本機預覽模式）");
+    }).catch(function(err){
+      fail("送出失敗：" + (err && err.message ? err.message : "請檢查網路與 Firebase 規則"));
+    }).then(function(){
+      submitBtn.disabled = false;
+      submitBtn.textContent = "送出邀請碼";
+    });
+  });
+
+  searchInput.addEventListener("input", render);
+
+  /* ---------- 置頂碼與說明區的複製按鈕 ---------- */
+  document.querySelectorAll("[data-copy]").forEach(function(btn){
+    btn.addEventListener("click", function(){ copyText(btn.getAttribute("data-copy")); });
+  });
+  document.querySelectorAll(".copy-code").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var pre = btn.parentElement.querySelector("pre");
+      copyText(pre.textContent, "已複製到剪貼簿");
+    });
+  });
+
+  /* ---------- 下載這一頁，方便上傳 GitHub Pages ---------- */
+  document.getElementById("downloadBtn").addEventListener("click", function(){
+    var clone = document.documentElement.cloneNode(true);
+    var list = clone.querySelector("#list"); if (list) list.innerHTML = "";
+    var t = clone.querySelector("#toast"); if (t){ t.textContent = ""; t.className = "toast"; }
+    var html = "<!doctype html>\n" + clone.outerHTML;
+    var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "index.html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    toast("已下載 index.html，記得把 Firebase config 換成你的");
+  });
+
+  /* ---------- 初始化 ---------- */
+  if (CONFIGURED && window.firebase){
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      setStatus("", "連接 Firebase 中…");
+      // 即時監聽：任何人新增、+1、刪除，所有開著頁面的人馬上看到
+      db.ref("invites").on("value", function(snap){
+        invites = snap.val() || {};
+        setStatus("live", "已連接 Firebase・即時同步中");
+        render();
+      }, function(err){
+        setStatus("err", "Firebase 連線失敗：" + err.message);
+        render();
+      });
+      db.ref(".info/connected").on("value", function(snap){
+        if (snap.val() === false) setStatus("", "網路中斷，重新連線中…");
+      });
+    } catch(err){
+      db = null;
+      setStatus("err", "Firebase 初始化失敗，切換本機預覽模式");
+      render();
+    }
+  } else {
+    setStatus("", "尚未連接 Firebase・本機預覽模式（照下方說明貼上 config 即上線）");
+    render();
+  }
+
+  // 每分鐘更新「幾分鐘前」顯示
+  setInterval(render, 60000);
+})();
+</script>
+</body>
+</html>
