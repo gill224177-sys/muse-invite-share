@@ -238,7 +238,7 @@
     <!-- ===== 提交表單 ===== -->
     <section class="card form-card" aria-label="提交邀請碼">
       <h2>放上我的邀請碼</h2>
-      <p class="sub">送出後馬上出現在列表，所有人即時看得到。</p>
+      <p class="sub">送出後馬上出現在列表，所有人即時看得到。一台裝置最多放 3 組，重複的碼不會上傳。</p>
       <form id="submitForm" novalidate>
         <label for="codeInput">邀請碼 <span class="count" id="codeCount">0 / 32</span></label>
         <input type="text" id="codeInput" maxlength="32" placeholder="例如 QB1HH5" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
@@ -571,11 +571,18 @@
     if (nickname.length > 20) return fail("暱稱最多 20 字。");
     if (note.length > 60) return fail("備註最多 60 字。");
 
-    // 重複檢查：同一組碼不用放兩次
+    // 重複檢查：同一組碼不用放兩次（大小寫不分，重複的不上傳）
     var dup = Object.keys(invites).some(function(id){
-      return (invites[id].code || "").toUpperCase() === code;
+      return (invites[id].code || "").trim().toUpperCase() === code;
     });
     if (dup) return fail("這組邀請碼已經在列表裡了，不用重複放。");
+
+    // 一台裝置最多放 3 組：以本機記住的提交數和資料庫裡屬於這台裝置的筆數取大者
+    var ownedCount = Object.keys(invites).filter(function(id){
+      return invites[id].ownerId === ownerId;
+    }).length;
+    var myCount = Math.max(ownedCount, myIds.length);
+    if (myCount >= 3) return fail("一台裝置最多只能放 3 組邀請碼，你已經放滿了，要放新的先刪掉舊的。");
 
     submitBtn.disabled = true;
     submitBtn.textContent = "送出中…";
